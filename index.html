@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>TechProse Speed Matcher</title>
+  <meta name="theme-color" content="#0f172a">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation; }
+    .selected { border-color: #38bdf8 !important; background-color: rgba(56, 189, 248, 0.15) !important; }
+    .matched { visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+    .wrong { animation: shake 0.4s ease-in-out; border-color: #f43f5e !important; background-color: rgba(244, 63, 94, 0.15) !important; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col justify-between p-4">
+
+  <!-- Header -->
+  <header class="flex justify-between items-center bg-slate-900 border border-slate-800 p-3 rounded-xl">
+    <div>
+      <h1 class="text-base font-bold text-sky-400">TechProse Matcher</h1>
+      <p class="text-[10px] text-slate-400">Match Verbs with Precise Meaning</p>
+    </div>
+    <div class="flex gap-3 text-xs font-mono">
+      <div class="bg-slate-950 px-2.5 py-1 rounded border border-slate-800">⚡ <span id="score" class="text-emerald-400 font-bold">0</span> pts</div>
+      <div class="bg-slate-950 px-2.5 py-1 rounded border border-slate-800">🔥 <span id="streak" class="text-amber-400 font-bold">0</span></div>
+    </div>
+  </header>
+
+  <!-- Game Arena -->
+  <main class="my-auto py-4">
+    <div id="game-grid" class="grid grid-cols-2 gap-3 max-w-md mx-auto">
+      <!-- Dynamic Buttons Rendered Here -->
+    </div>
+
+    <!-- Win State Banner -->
+    <div id="win-screen" class="hidden text-center space-y-3 p-6 bg-slate-900 border border-slate-800 rounded-2xl max-w-md mx-auto">
+      <h2 class="text-2xl font-black text-emerald-400">Round Cleared! 🎉</h2>
+      <p class="text-xs text-slate-400">All terms matched with high precision.</p>
+      <button onclick="startNewRound()" class="w-full py-3 bg-sky-500 text-slate-950 font-bold rounded-xl text-sm shadow-lg active:scale-95 transition">
+        Next Round ➔
+      </button>
+    </div>
+  </main>
+
+  <!-- Footer Controls -->
+  <footer class="space-y-2 max-w-md mx-auto w-full">
+    <button onclick="toggleAddModal()" class="w-full py-2.5 bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 text-xs font-semibold rounded-xl flex items-center justify-center gap-2">
+      ➕ Extend Vocabulary Deck
+    </button>
+  </footer>
+
+  <!-- Add Note Modal -->
+  <div id="add-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 w-full max-w-md space-y-3">
+      <h3 class="text-sm font-bold text-sky-400">Add New Word Pair</h3>
+      
+      <input type="text" id="new-term" placeholder="Technical Term (e.g., Obviates)" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500 font-mono">
+      <input type="text" id="new-def" placeholder="Precise Meaning (e.g., Makes unnecessary)" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+      
+      <div class="flex gap-2 pt-2">
+        <button onclick="toggleAddModal()" class="w-1/2 py-2 bg-slate-800 text-slate-300 text-xs font-semibold rounded-xl">Cancel</button>
+        <button onclick="saveNewPair()" class="w-1/2 py-2 bg-sky-500 text-slate-950 text-xs font-bold rounded-xl">Save & Play</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const defaultDeck = [
+      { term: "Obviates", def: "Makes unnecessary by design" },
+      { term: "Precludes", def: "Prevents by logical structure" },
+      { term: "Supersedes", def: "Replaces an inferior version" },
+      { term: "Decouples", def: "Separates component dependencies" },
+      { term: "Mitigates", def: "Reduces severity or likelihood of risk" },
+      { term: "Amortizes", def: "Spreads overhead over many operations" },
+      { term: "Orthogonal", def: "Operating completely independently" },
+      { term: "Canonical", def: "Standard definitive source of truth" },
+      { term: "Headroom", def: "Spare capacity for sudden bursts" },
+      { term: "Backpressure", def: "Resistance signal when downstream is full" }
+    ];
+
+    let deck = JSON.parse(localStorage.getItem('techprose_game_deck')) || defaultDeck;
+    let selectedTerm = null;
+    let selectedDef = null;
+    let score = 0;
+    let streak = 0;
+    let matchedCount = 0;
+    let currentPairs = [];
+
+    function startNewRound() {
+      document.getElementById('win-screen').classList.add('hidden');
+      document.getElementById('game-grid').classList.remove('hidden');
+      
+      const shuffled = [...deck].sort(() => 0.5 - Math.random());
+      currentPairs = shuffled.slice(0, 4);
+      matchedCount = 0;
+      selectedTerm = null;
+      selectedDef = null;
+
+      const terms = currentPairs.map((p, idx) => ({ id: idx, text: p.term, type: 'term' })).sort(() => 0.5 - Math.random());
+      const defs = currentPairs.map((p, idx) => ({ id: idx, text: p.def, type: 'def' })).sort(() => 0.5 - Math.random());
+
+      const grid = document.getElementById('game-grid');
+      grid.innerHTML = '';
+
+      const leftCol = document.createElement('div');
+      leftCol.className = 'space-y-2.5';
+      terms.forEach(t => leftCol.appendChild(createTile(t)));
+
+      const rightCol = document.createElement('div');
+      rightCol.className = 'space-yHere is a complete, single-file HTML5 arcade matching game designed for technical vocabulary notes. It features a dark-mode UI, responsive touch/mobile controls, persistent offline storage using `localStorage`, audio effects synthesized directly via the Web Audio API (no external asset dependencies), and an built-in editor to add custom term/definition pairs.
+
+Save the code below as an `.html` file (e.g., `vocab_match.html`) and open it directly in any browser—mobile or desktop—without needing a local web server.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Tech Vocab Arcade Matcher</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --card-border: #334155;
+            --text-color: #f8fafc;
+            --accent-blue: #38bdf8;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --selected-bg: #1e40af;
+            --selected-border: #60a5fa;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px;
+        }
+
+        header {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        h1 {
+            font-size: 1.25rem;
+            color: var(--accent-blue);
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 16px;
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        button {
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            border: 1px solid var(--card-border);
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        button.primary {
+            background-color: #2563eb;
+            border-color: #3b82f6;
+            flex: 1;
+        }
+
+        .game-grid {
+            width: 100%;
+            max-width: 800px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: 10px;
+            padding: 12px;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 0.9rem;
+            line-height: 1.3;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+
+        .card.selected {
+            background-color: var(--selected-bg);
+            border-color: var(--selected-border);
+            transform: scale(1.03);
+        }
+
+        .card.matched {
+            background-color: #064e3b;
+            border-color: var(--accent-green);
+            opacity: 0.2;
+            cursor: default;
+            visibility: hidden;
+        }
+
+        .card.wrong {
+            background-color: #7f1d1d;
+            border-color: var(--accent-red);
+            animation: shake 0.3s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        input, textarea {
+            background-color: var(--bg-color);
+            border: 1px solid var(--card-border);
+            color: var(--text-color);
+            padding: 10px;
+            border-radius: 6px;
+            font-family: inherit;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .vocab-list {
+            overflow-y: auto;
+            flex: 1;
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .vocab-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-color);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+
+        .delete-btn {
+            background: transparent;
+            border: none;
+            color: var(--accent-red);
+            font-size: 1.2rem;
+            padding: 2px 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Tech Vocab Match</h1>
+        <div class="stats-bar">
+            <div>Score: <span id="score">0</span></div>
+            <div>Time: <span id="timer">0</span>s</div>
+        </div>
+    </header>
+
+    <div class="controls">
+        <button class="primary" id="restart-btn">New Game</button>
+        <button id="manage-btn">Edit Notes</button>
+    </div>
+
+    <div class="game-grid" id="grid"></div>
+
+    <!-- Manager Modal -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Manage Notes</h2>
+                <button id="close-modal">&times;</button>
+            </div>
+            
+            <div class="form-group">
+                <input type="text" id="term-input" placeholder="Term (e.g., Idempotency)" />
+                <textarea id="def-input" placeholder="Definition (e.g., An operation that produces the same result if executed multiple times.)"></textarea>
+                <button class="primary" id="add-btn">Add Note</button>
+            </div>
+
+            <div class="vocab-list" id="vocab-list"></div>
+        </div>
+    </div>
+
+    <script>
+        // Initial default dataset
+        const defaultNotes = [
+            { id: 1, term: "Idempotency", def: "An operation that can be applied multiple times without changing the result beyond the initial application." },
+            { id: 2, term: "Polymorphism", def: "The ability of different objects to respond to the same method call in their own specific ways." },
+            { id: 3, term: "B-Tree", def: "A self-balancing search tree structure optimized for systems that read and write large blocks of data." },
+            { id: 4, term: "ACID", def: "A set of properties (Atomicity, Consistency, Isolation, Durability) guaranteeing database transaction reliability." },
+            { id: 5, term: "Circuit Breaker", def: "A design pattern used to detect failures and encapsulate the logic of preventing a failure from recurring constantly." },
+            { id: 6, term: "Deadlock", def: "A state where two or more threads are blocked forever, each waiting on the other to release a resource." }
+        ];
+
+        // State Management
+        let notes = [];
+        let cards = [];
+        let selectedCards = [];
+        let score = 0;
+        let timer = 0;
+        let timerInterval = null;
+        let matchedCount = 0;
+
+        // Sound Synthesis (Web Audio API)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playTone(freq, duration, type = "sine") {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playSound(type) {
+            if (type === 'select') playTone(440, 0.05);
+            if (type === 'match') {
+                playTone(523.25, 0.1);
+                setTimeout(() => playTone(659.25, 0.15), 100);
+            }
+            if (type === 'wrong') {
+                playTone(220, 0.15, 'square');
+            }
+        }
+
+        // Load & Save persistent notes
+        function loadNotes() {
+            const stored = localStorage.getItem('tech_vocab_notes');
+            notes = stored ? JSON.parse(stored) : defaultNotes;
+        }
+
+        function saveNotes() {
+            localStorage.setItem('tech_vocab_notes', JSON.stringify(notes));
+        }
+
+        // Initialize Game
+        function initGame() {
+            clearInterval(timerInterval);
+            timer = 0;
+            score = 0;
+            matchedCount = 0;
+            selectedCards = [];
+            document.getElementById('score').textContent = score;
+            document.getElementById('timer').textContent = timer;
+
+            // Select up to 6 random pairs for the grid session
+            const shuffledNotes = [...notes].sort(() => 0.5 - Math.random());
+            const selectedNotes = shuffledNotes.slice(0, 6);
+
+            cards = [];
+            selectedNotes.forEach(note => {
+                cards.push({ id: note.id, type: 'term', text: note.term });
+                cards.push({ id: note.id, type: 'def', text: note.def });
+            });
+
+            cards.sort(() => 0.5 - Math.random());
+
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+            
+            cards.forEach((card, index) => {
+                const el = document.createElement('div');
+                el.className = 'card';
+                el.dataset.index = index;
+                el.dataset.id = card.id;
+                el.textContent = card.text;
+                el.addEventListener('click', () => handleCardClick(el, card));
+                grid.appendChild(el);
+            });
+
+            timerInterval = setInterval(() => {
+                timer++;
+                document.getElementById('timer').textContent = timer;
+            }, 1000);
+        }
+
+        function handleCardClick(element, card) {
+            if (element.classList.contains('matched') || selectedCards.some(s => s.element === element)) {
+                return;
+            }
+
+            playSound('select');
+            element.classList.add('selected');
+            selectedCards.push({ element, card });
+
+            if (selectedCards.length === 2) {
+                const [first, second] = selectedCards;
+
+                if (first.card.id === second.card.id && first.card.type !== second.card.type) {
+                    // Match found
+                    playSound('match');
+                    first.element.classList.remove('selected');
+                    second.element.classList.remove('selected');
+                    first.element.classList.add('matched');
+                    second.element.classList.add('matched');
+                    
+                    score += Math.max(100 - timer, 10);
+                    document.getElementById('score').textContent = score;
+                    matchedCount += 2;
+
+                    if (matchedCount === cards.length) {
+                        clearInterval(timerInterval);
+                    }
+                } else {
+                    // Wrong pair
+                    playSound('wrong');
+                    first.element.classList.add('wrong');
+                    second.element.classList.add('wrong');
+                    
+                    setTimeout(() => {
+                        first.element.classList.remove('selected', 'wrong');
+                        second.element.classList.remove('selected', 'wrong');
+                    }, 400);
+                }
+                selectedCards = [];
+            }
+        }
+
+        // Modal Logic
+        const modal = document.getElementById('modal');
+        document.getElementById('manage-btn').addEventListener('click', () => {
+            renderVocabList();
+            modal.classList.add('active');
+        });
+        document.getElementById('close-modal').addEventListener('click', () => {
+            modal.classList.remove('active');
+        });
+
+        document.getElementById('add-btn').addEventListener('click', () => {
+            const term = document.getElementById('term-input').value.trim();
+            const def = document.getElementById('def-input').value.trim();
+            if (term && def) {
+                notes.push({ id: Date.now(), term, def });
+                saveNotes();
+                renderVocabList();
+                document.getElementById('term-input').value = '';
+                document.getElementById('def-input').value = '';
+                initGame();
+            }
+        });
+
+        function renderVocabList() {
+            const container = document.getElementById('vocab-list');
+            container.innerHTML = '';
+            notes.forEach(note => {
+                const item = document.createElement('div');
+                item.className = 'vocab-item';
+                item.innerHTML = `
+                    <div><strong>${note.term}:</strong> ${note.def}</div>
+                    <button class="delete-btn" onclick="deleteNote(${note.id})">&times;</button>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        window.deleteNote = function(id) {
+            if (notes.length <= 2) {
+                alert("You need at least 2 notes to play!");
+                return;
+            }
+            notes = notes.filter(n => n.id !== id);
+            saveNotes();
+            renderVocabList();
+            initGame();
+        };
+
+        document.getElementById('restart-btn').addEventListener('click', initGame);
+
+        // App Start
+        loadNotes();
+        initGame();
+    </script>
+</body>
+</html>
