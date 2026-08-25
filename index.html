@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>TechProse Speed Matcher</title>
+  <title>TechProse Mastery Suite</title>
   <meta name="theme-color" content="#0f172a">
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -21,83 +21,291 @@
 <body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col justify-between p-4">
 
   <!-- Header -->
-  <header class="flex justify-between items-center bg-slate-900 border border-slate-800 p-3 rounded-xl">
-    <div>
-      <h1 class="text-base font-bold text-sky-400">TechProse Matcher</h1>
-      <p class="text-[10px] text-slate-400">Match Verbs with Precise Meaning</p>
+  <header class="bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-2">
+    <div class="flex justify-between items-center">
+      <div>
+        <h1 class="text-base font-bold text-sky-400">TechProse Trainer</h1>
+        <p class="text-[10px] text-slate-400">75 Vocab Terms, Rules & Sentence Structure</p>
+      </div>
+      <div class="flex gap-2 text-xs font-mono">
+        <div class="bg-slate-950 px-2.5 py-1 rounded border border-slate-800">⚡ <span id="score" class="text-emerald-400 font-bold">0</span></div>
+      </div>
     </div>
-    <div class="flex gap-3 text-xs font-mono">
-      <div class="bg-slate-950 px-2.5 py-1 rounded border border-slate-800">⚡ <span id="score" class="text-emerald-400 font-bold">0</span> pts</div>
-      <div class="bg-slate-950 px-2.5 py-1 rounded border border-slate-800">🔥 <span id="streak" class="text-amber-400 font-bold">0</span></div>
+    
+    <!-- Mode Tabs -->
+    <div class="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-[10px] font-semibold text-center">
+      <button id="tab-match" onclick="switchMode('match')" class="py-1.5 rounded-md bg-sky-500 text-slate-950 font-bold">1. Match</button>
+      <button id="tab-article" onclick="switchMode('article')" class="py-1.5 rounded-md text-slate-400">2. 'The' Rules</button>
+      <button id="tab-shift" onclick="switchMode('shift')" class="py-1.5 rounded-md text-slate-400">3. Noun Shift</button>
+      <button id="tab-kernel" onclick="switchMode('kernel')" class="py-1.5 rounded-md text-slate-400">4. Structure</button>
     </div>
   </header>
 
-  <!-- Game Arena -->
-  <main class="my-auto py-4">
-    <div id="game-grid" class="grid grid-cols-2 gap-3 max-w-md mx-auto">
-      <!-- Dynamic Buttons Rendered Here -->
+  <!-- Main Arena -->
+  <main class="my-auto py-3">
+
+    <!-- MODE 1: Matching Game -->
+    <div id="mode-match" class="space-y-4">
+      <div id="game-grid" class="grid grid-cols-2 gap-3 max-w-md mx-auto"></div>
+      
+      <div id="win-screen" class="hidden text-center space-y-3 p-6 bg-slate-900 border border-slate-800 rounded-2xl max-w-md mx-auto">
+        <h2 class="text-xl font-black text-emerald-400">Round Cleared! 🎉</h2>
+        <button onclick="startMatchRound()" class="w-full py-3 bg-sky-500 text-slate-950 font-bold rounded-xl text-xs shadow-lg">Next 4 Words ➔</button>
+      </div>
     </div>
 
-    <!-- Win State Banner -->
-    <div id="win-screen" class="hidden text-center space-y-3 p-6 bg-slate-900 border border-slate-800 rounded-2xl max-w-md mx-auto">
-      <h2 class="text-2xl font-black text-emerald-400">Round Cleared! 🎉</h2>
-      <p class="text-xs text-slate-400">All terms matched with high precision.</p>
-      <button onclick="startNewRound()" class="w-full py-3 bg-sky-500 text-slate-950 font-bold rounded-xl text-sm shadow-lg active:scale-95 transition">
-        Next Round ➔
-      </button>
+    <!-- MODE 2: 'The' Article Drill -->
+    <div id="mode-article" class="hidden max-w-md mx-auto space-y-4">
+      <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-3">
+        <div class="flex justify-between items-center text-[10px] font-mono text-slate-400">
+          <span>ARTICLE PRACTICE</span>
+          <span id="article-count">1/7</span>
+        </div>
+        <p id="article-sentence" class="text-sm text-slate-200 leading-relaxed font-mono min-h-[60px] flex items-center"></p>
+        <div class="grid grid-cols-3 gap-2 pt-2">
+          <button onclick="checkArticle('The')" class="py-2.5 bg-slate-800 hover:bg-sky-500 hover:text-slate-950 border border-slate-700 rounded-xl font-mono text-xs font-bold">The</button>
+          <button onclick="checkArticle('a')" class="py-2.5 bg-slate-800 hover:bg-sky-500 hover:text-slate-950 border border-slate-700 rounded-xl font-mono text-xs font-bold">a / an</button>
+          <button onclick="checkArticle('Ø')" class="py-2.5 bg-slate-800 hover:bg-sky-500 hover:text-slate-950 border border-slate-700 rounded-xl font-mono text-xs font-bold">Ø (No Article)</button>
+        </div>
+        <p id="article-feedback" class="text-xs font-semibold min-h-[20px] text-center"></p>
+      </div>
     </div>
+
+    <!-- MODE 3: Action-to-State Noun Shift Drill -->
+    <div id="mode-shift" class="hidden max-w-md mx-auto space-y-4">
+      <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-3">
+        <div class="text-[10px] font-mono text-slate-400">DENSE NOUN SHIFT DRILL</div>
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
+          <span class="text-[10px] text-rose-400 font-semibold">Wordy / Weak Clause:</span>
+          <p id="shift-prompt" class="text-xs text-slate-300 italic"></p>
+        </div>
+        
+        <button onclick="toggleShiftAnswer()" class="w-full py-2 bg-slate-800 border border-slate-700 text-sky-400 font-semibold text-xs rounded-xl">
+          🔍 Reveal Dense Technical Phrase
+        </button>
+        
+        <div id="shift-answer-box" class="hidden bg-emerald-950/40 border border-emerald-800 p-3 rounded-xl space-y-1">
+          <span class="text-[10px] text-emerald-400 font-semibold">Dense Noun Phrase Solution:</span>
+          <p id="shift-answer" class="text-xs font-mono font-bold text-emerald-300"></p>
+        </div>
+
+        <button onclick="nextShiftPrompt()" class="w-full py-2.5 bg-sky-500 text-slate-950 font-bold text-xs rounded-xl">Next Card ➔</button>
+      </div>
+    </div>
+
+    <!-- MODE 4: Sentence Structure (Kernel Framework) -->
+    <div id="mode-kernel" class="hidden max-w-md mx-auto space-y-3">
+      <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-3">
+        <div class="text-[10px] font-mono text-slate-400 flex justify-between">
+          <span>KERNEL SENTENCE DECONSTRUCTION</span>
+          <span id="kernel-count">1/2</span>
+        </div>
+        
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <p id="kernel-full-sentence" class="text-xs text-slate-200 leading-relaxed font-mono"></p>
+        </div>
+
+        <div id="kernel-breakdown" class="space-y-1.5 text-[11px] font-mono max-h-[220px] overflow-y-auto pr-1"></div>
+
+        <button onclick="nextKernelPrompt()" class="w-full py-2.5 bg-sky-500 text-slate-950 font-bold text-xs rounded-xl">Next Sentence Example ➔</button>
+      </div>
+    </div>
+
   </main>
 
   <!-- Footer Controls -->
-  <footer class="space-y-2 max-w-md mx-auto w-full">
-    <button onclick="toggleAddModal()" class="w-full py-2.5 bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 text-xs font-semibold rounded-xl flex items-center justify-center gap-2">
-      ➕ Extend Vocabulary Deck
+  <footer class="max-w-md mx-auto w-full">
+    <button onclick="resetFullDeck()" class="w-full py-2 bg-slate-900 border border-slate-800 text-slate-500 text-[10px] rounded-xl">
+      🔄 Refresh Complete Deck & Drills
     </button>
   </footer>
 
-  <!-- Add Note Modal -->
-  <div id="add-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 w-full max-w-md space-y-3">
-      <h3 class="text-sm font-bold text-sky-400">Add New Word Pair</h3>
-      
-      <input type="text" id="new-term" placeholder="Technical Term (e.g., Obviates)" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500 font-mono">
-      <input type="text" id="new-def" placeholder="Precise Meaning (e.g., Makes unnecessary)" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
-      
-      <div class="flex gap-2 pt-2">
-        <button onclick="toggleAddModal()" class="w-1/2 py-2 bg-slate-800 text-slate-300 text-xs font-semibold rounded-xl">Cancel</button>
-        <button onclick="saveNewPair()" class="w-1/2 py-2 bg-sky-500 text-slate-950 text-xs font-bold rounded-xl">Save & Play</button>
-      </div>
-    </div>
-  </div>
-
   <script>
+    // COMPLETE VOCABULARY DECK (75 ENTRIES - ALL VERBS, ADJECTIVES, AND NOUNS)
     const defaultDeck = [
-      { term: "Obviates", def: "Makes unnecessary by design" },
-      { term: "Precludes", def: "Prevents by logical structure" },
-      { term: "Supersedes", def: "Replaces an inferior version" },
-      { term: "Decouples", def: "Separates component dependencies" },
+      // Verbs
+      { term: "Obviates", def: "Makes something unnecessary by design" },
+      { term: "Supersedes", def: "Replaces an inferior or older version" },
+      { term: "Precludes", def: "Prevents something by logical structure" },
+      { term: "Decouples", def: "Separates components to act independently" },
+      { term: "Abstracts", def: "Hides complex details behind simpler interface" },
+      { term: "Bridges", def: "Connects two different systems or protocols" },
       { term: "Mitigates", def: "Reduces severity or likelihood of risk" },
-      { term: "Amortizes", def: "Spreads overhead over many operations" },
+      { term: "Circumvents", def: "Bypasses a problem or standard path" },
+      { term: "Alleviates", def: "Lightens a burden or system pressure" },
+      { term: "Bolsters", def: "Strengthens or supports a system/claim" },
+      { term: "Throttles", def: "Intentionally limits resource flow" },
+      { term: "Optimizes", def: "Makes a process as efficient as possible" },
+      { term: "Deprecates", def: "Marks a feature for future removal" },
+      { term: "Leverages", def: "Uses existing tools for specific advantage" },
+      { term: "Orchestrates", def: "Coordinates multiple complex moving parts" },
+      { term: "Instantiates", def: "Creates a concrete instance of an idea" },
+      { term: "Encapsulates", def: "Encloses data/logic within specific boundary" },
+      { term: "Consolidates", def: "Combines items into single stronger unit" },
+      { term: "Aligns", def: "Matches a specific goal or strategy" },
+      { term: "Facilitates", def: "Makes a process easier or possible" },
+      { term: "Conforms", def: "Follows a specific rule or standard" },
+      { term: "Integrates", def: "Combines parts to work as a whole" },
+      { term: "Externalizes", def: "Moves function out of core to separate service" },
+      { term: "Unifies", def: "Makes different things consistent or identical" },
+      { term: "Partitions", def: "Divides system into isolated parts for safety" },
+      { term: "Converges", def: "Moves distinct paths toward single goal" },
+      { term: "Future-proofs", def: "Designs to support future needs without rewrites" },
+      { term: "Standardizes", def: "Brings process in line with universal rule" },
+      { term: "Exacerbates", def: "Makes an existing problem worse" },
+      { term: "Necessitates", def: "Makes something absolutely required" },
+      { term: "Yields", def: "Produces specific, measurable result" },
+      { term: "Tolerates", def: "Allows for certain amount of error or lag" },
+      { term: "Streamlines", def: "Simplifies and eliminates unnecessary steps" },
+      { term: "Hinders", def: "Creates difficulties resulting in delay" },
+      { term: "Governs", def: "Acts as control mechanism for a process" },
+      { term: "Mandates", def: "Makes an architectural choice mandatory" },
+      { term: "Stagnates", def: "Stops future architectural progress" },
+      { term: "Incurs", def: "Brings upon a cost, penalty, or overhead" },
+      { term: "Cascades", def: "Spreads failure from one area to another" },
+      { term: "Enumerates", def: "Lists exhaustively in categorized manner" },
+      { term: "Augments", def: "Adds strength without replacing original" },
+      { term: "Amortizes", def: "Spreads overhead cost over many tasks" },
+      { term: "Insulates", def: "Protects one part from failure of another" },
+      { term: "Contains", def: "Keeps a problem within a small boundary" },
+      { term: "Deters", def: "Discourages specific negative actions" },
+      { term: "Offloads", def: "Transfers compute tasks to specialized hardware" },
+      { term: "Coalesces", def: "Combines small operations into single batch" },
+      { term: "Sinks", def: "Silently drops data without forwarding" },
+      { term: "Reconciles", def: "Resolves state discrepancies with truth source" },
+      { term: "Enforces", def: "Mandates and strictly applies policy at runtime" },
+      { term: "Quarantines", def: "Isolates failing component to prevent damage" },
+
+      // Adjectives
+      { term: "Negligible", def: "So small it can be ignored" },
+      { term: "Prohibitive", def: "So high that it prevents an action" },
+      { term: "Tractable", def: "Manageable or easily solvable" },
+      { term: "Stringent", def: "Very strict or tight requirements" },
+      { term: "Monolithic", def: "One big, inseparable piece" },
+      { term: "Granular", def: "Broken down into small, precise parts" },
+      { term: "Opaque", def: "Internal logic is hidden or hard to see" },
+      { term: "Agnostic", def: "Not dependent on specific system/hardware" },
+      { term: "Resilient", def: "Able to recover quickly from failures" },
+      { term: "Immutable", def: "Unchanging over time" },
+      { term: "Ephemeral", def: "Short-lived, transient, or temporary by design" },
+      { term: "Hermetic", def: "Completely isolated from external side effects" },
+      { term: "Fungible", def: "Mutually interchangeable in function" },
       { term: "Orthogonal", def: "Operating completely independently" },
-      { term: "Canonical", def: "Standard definitive source of truth" },
-      { term: "Headroom", def: "Spare capacity for sudden bursts" },
-      { term: "Backpressure", def: "Resistance signal when downstream is full" }
+      { term: "Canonical", def: "Standard, definitive source of truth" },
+      { term: "Declarative", def: "Defines desired state rather than steps" },
+      { term: "Brittle", def: "Prone to breaking when adjacent parts change" },
+      { term: "Non-trivial", def: "Requiring significant engineering effort" },
+      { term: "Spurious", def: "False, fake, or invalid error/timeout" },
+      { term: "Intermittent", def: "Occurring at irregular non-steady intervals" },
+      { term: "Bespoke", def: "Custom-made for one highly specific case" },
+      { term: "Convoluted", def: "Extremely complex and difficult to follow" },
+      { term: "Contended", def: "Shared resource fought over by threads" },
+      { term: "Starved", def: "Prevented from running due to resource hoarding" },
+
+      // Nouns
+      { term: "Headroom", def: "Spare capacity reserved for traffic bursts" },
+      { term: "Backpressure", def: "Resistance signal when downstream is full" },
+      { term: "Footprint", def: "Amount of memory/CPU/space consumed" },
+      { term: "Fidelity", def: "How accurately a system represents state" },
+      { term: "Obsolescence", def: "State of becoming outdated or unusable" },
+      { term: "Drift", def: "Gradual deviation from baseline state" },
+      { term: "Contention", def: "Conflict over access to shared resources" },
+      { term: "Telemetry", def: "Automated transmission of metrics/data" }
     ];
 
-    let deck = JSON.parse(localStorage.getItem('techprose_game_deck')) || defaultDeck;
+    // ARTICLE DRILLS
+    const articleDrills = [
+      { text: "___ Andromeda controller offloads packet parsing.", answer: "The", exp: "Modifier exception: Proper noun modifying a common noun." },
+      { text: "We deployed traffic rules directly to ___ Borg.", answer: "Ø", exp: "Proper noun system name (No article)." },
+      { text: "___ latency reduction is critical for peak throughput.", answer: "Ø", exp: "Broad abstract concept (No article)." },
+      { text: "___ isolation of Shard-0 prevents failure spread.", answer: "The", exp: "Restricted specific instance of isolation." },
+      { text: "___ tasks in US-East region failed health check.", answer: "The", exp: "Specific localized group of tasks." },
+      { text: "All tasks require ___ static IP allocation.", answer: "a", exp: "Countable non-specific common noun." },
+      { text: "We must optimize ___ memory footprint of the binary.", answer: "the", exp: "Specific instance of footprint." }
+    ];
+
+    // NOUN SHIFT DRILLS
+    const shiftDrills = [
+      { weak: "Because the legacy database is hard to maintain...", dense: "High legacy database maintenance overhead..." },
+      { weak: "If the upstream service takes too long to respond...", dense: "Upstream timeout escalation..." },
+      { weak: "When the CPU gets maxed out during peak traffic...", dense: "Peak CPU saturation..." },
+      { weak: "To stop old API endpoints from being used...", dense: "Legacy API deprecation..." },
+      { weak: "So that new engineers don't face onboarding friction...", dense: "Developer onboarding friction reduction..." },
+      { weak: "When we separate the routing logic from host dependencies...", dense: "Host logic decoupling..." }
+    ];
+
+    // KERNEL SENTENCE STRUCTURE DATA
+    const kernelSentences = [
+      {
+        full: "The failover manager diverts user traffic to the secondary region by modifying DNS routing weights whenever the primary region health-check probe fails for three consecutive intervals across the global load-balancing layer, prioritizing session availability over temporary cross-region data replication lag, thereby effectively preventing user-facing downtime and isolating the degraded cluster for maintenance.",
+        parts: [
+          { label: "1. Main Design Choice (Kernel)", val: "The failover manager diverts user traffic to the secondary region", color: "text-sky-400" },
+          { label: "2. How / Mechanism", val: "by modifying DNS routing weights", color: "text-emerald-400" },
+          { label: "3. Where / Env", val: "across the global load-balancing layer", color: "text-purple-400" },
+          { label: "4. When / Chrono", val: "whenever the primary region health-check probe fails for 3 consecutive intervals", color: "text-amber-400" },
+          { label: "5. Constraints / Trade-offs", val: "prioritizing session availability over temporary replication lag", color: "text-rose-400" },
+          { label: "6. Result / Impact", val: "thereby effectively preventing user-facing downtime and isolating degraded cluster", color: "text-teal-400" }
+        ]
+      },
+      {
+        full: "The control plane offloads route evaluation to the SmartNIC ASIC within the egress gateway during connection setup to mitigate host CPU saturation, prioritizing packet-processing speed over setup-latency bounds, thereby maintaining 30% host headroom during peak load spikes.",
+        parts: [
+          { label: "1. Main Design Choice (Kernel)", val: "The control plane offloads route evaluation", color: "text-sky-400" },
+          { label: "2. How / Mechanism", val: "to the SmartNIC ASIC", color: "text-emerald-400" },
+          { label: "3. Where / Env", val: "within the egress gateway", color: "text-purple-400" },
+          { label: "4. When / Chrono", val: "during connection setup", color: "text-amber-400" },
+          { label: "5. Why / Reason", val: "to mitigate host CPU saturation", color: "text-indigo-400" },
+          { label: "6. Constraints / Trade-offs", val: "prioritizing packet-processing speed over setup-latency bounds", color: "text-rose-400" },
+          { label: "7. Result / Impact", val: "thereby maintaining 30% host headroom during peak load spikes", color: "text-teal-400" }
+        ]
+      }
+    ];
+
+    let deck = [...defaultDeck];
+    let score = 0;
     let selectedTerm = null;
     let selectedDef = null;
-    let score = 0;
-    let streak = 0;
     let matchedCount = 0;
-    let currentPairs = [];
+    let articleIdx = 0;
+    let shiftIdx = 0;
+    let kernelIdx = 0;
 
-    function startNewRound() {
+    function switchMode(mode) {
+      document.getElementById('mode-match').classList.add('hidden');
+      document.getElementById('mode-article').classList.add('hidden');
+      document.getElementById('mode-shift').classList.add('hidden');
+      document.getElementById('mode-kernel').classList.add('hidden');
+      
+      document.getElementById('tab-match').className = 'py-1.5 rounded-md text-slate-400';
+      document.getElementById('tab-article').className = 'py-1.5 rounded-md text-slate-400';
+      document.getElementById('tab-shift').className = 'py-1.5 rounded-md text-slate-400';
+      document.getElementById('tab-kernel').className = 'py-1.5 rounded-md text-slate-400';
+
+      if (mode === 'match') {
+        document.getElementById('mode-match').classList.remove('hidden');
+        document.getElementById('tab-match').className = 'py-1.5 rounded-md bg-sky-500 text-slate-950 font-bold';
+      } else if (mode === 'article') {
+        document.getElementById('mode-article').classList.remove('hidden');
+        document.getElementById('tab-article').className = 'py-1.5 rounded-md bg-sky-500 text-slate-950 font-bold';
+        loadArticleDrill();
+      } else if (mode === 'shift') {
+        document.getElementById('mode-shift').classList.remove('hidden');
+        document.getElementById('tab-shift').className = 'py-1.5 rounded-md bg-sky-500 text-slate-950 font-bold';
+        loadShiftDrill();
+      } else if (mode === 'kernel') {
+        document.getElementById('mode-kernel').classList.remove('hidden');
+        document.getElementById('tab-kernel').className = 'py-1.5 rounded-md bg-sky-500 text-slate-950 font-bold';
+        loadKernelDrill();
+      }
+    }
+
+    // MATCHING GAME LOGIC
+    function startMatchRound() {
       document.getElementById('win-screen').classList.add('hidden');
       document.getElementById('game-grid').classList.remove('hidden');
       
       const shuffled = [...deck].sort(() => 0.5 - Math.random());
-      currentPairs = shuffled.slice(0, 4);
+      const currentPairs = shuffled.slice(0, 4);
       matchedCount = 0;
       selectedTerm = null;
       selectedDef = null;
@@ -109,11 +317,11 @@
       grid.innerHTML = '';
 
       const leftCol = document.createElement('div');
-      leftCol.className = 'space-y-2.5';
+      leftCol.className = 'space-y-2 text-center';
       terms.forEach(t => leftCol.appendChild(createTile(t)));
 
       const rightCol = document.createElement('div');
-      rightCol.className = 'space-y-2.5';
+      rightCol.className = 'space-y-2 text-center';
       defs.forEach(d => rightCol.appendChild(createTile(d)));
 
       grid.appendChild(leftCol);
@@ -122,11 +330,10 @@
 
     function createTile(item) {
       const btn = document.createElement('button');
-      btn.className = `w-full p-3 bg-slate-900 border border-slate-800 rounded-xl text-xs text-left transition-all active:scale-95 flex items-center justify-center text-center min-h-[70px] ${item.type === 'term' ? 'font-mono text-sky-300 font-bold' : 'text-slate-300'}`;
+      btn.className = `w-full p-3 bg-slate-900 border border-slate-800 rounded-xl text-xs flex items-center justify-center min-h-[70px] ${item.type === 'term' ? 'font-mono text-sky-300 font-bold' : 'text-slate-300 text-[11px]'}`;
       btn.innerText = item.text;
       btn.dataset.id = item.id;
       btn.dataset.type = item.type;
-
       btn.onclick = () => handleSelect(btn, item);
       return btn;
     }
@@ -148,12 +355,9 @@
         if (selectedTerm.id === selectedDef.id) {
           selectedTerm.btn.classList.add('matched');
           selectedDef.btn.classList.add('matched');
-          score += 10 + (streak * 2);
-          streak++;
+          score += 10;
           matchedCount++;
           document.getElementById('score').innerText = score;
-          document.getElementById('streak').innerText = streak;
-          
           selectedTerm = null;
           selectedDef = null;
 
@@ -161,16 +365,13 @@
             setTimeout(() => {
               document.getElementById('game-grid').classList.add('hidden');
               document.getElementById('win-screen').classList.remove('hidden');
-            }, 400);
+            }, 300);
           }
         } else {
           const tBtn = selectedTerm.btn;
           const dBtn = selectedDef.btn;
           tBtn.classList.add('wrong');
           dBtn.classList.add('wrong');
-          streak = 0;
-          document.getElementById('streak').innerText = streak;
-
           setTimeout(() => {
             tBtn.classList.remove('selected', 'wrong');
             dBtn.classList.remove('selected', 'wrong');
@@ -181,26 +382,77 @@
       }
     }
 
-    function toggleAddModal() {
-      document.getElementById('add-modal').classList.toggle('hidden');
+    // ARTICLE DRILL LOGIC
+    function loadArticleDrill() {
+      const item = articleDrills[articleIdx];
+      document.getElementById('article-count').innerText = `${articleIdx + 1}/${articleDrills.length}`;
+      document.getElementById('article-sentence').innerText = item.text;
+      document.getElementById('article-feedback').innerText = '';
     }
 
-    function saveNewPair() {
-      const term = document.getElementById('new-term').value.trim();
-      const def = document.getElementById('new-def').value.trim();
-
-      if (!term || !def) return;
-
-      deck.push({ term, def });
-      localStorage.setItem('techprose_game_deck', JSON.stringify(deck));
-
-      document.getElementById('new-term').value = '';
-      document.getElementById('new-def').value = '';
-      toggleAddModal();
-      startNewRound();
+    function checkArticle(ans) {
+      const item = articleDrills[articleIdx];
+      const fb = document.getElementById('article-feedback');
+      if (ans === item.answer) {
+        fb.className = "text-xs font-semibold text-center text-emerald-400";
+        fb.innerText = `Correct! ${item.exp}`;
+        score += 15;
+        document.getElementById('score').innerText = score;
+        setTimeout(() => {
+          articleIdx = (articleIdx + 1) % articleDrills.length;
+          loadArticleDrill();
+        }, 1200);
+      } else {
+        fb.className = "text-xs font-semibold text-center text-rose-400";
+        fb.innerText = `Incorrect. Rule: ${item.exp}`;
+      }
     }
 
-    startNewRound();
+    // NOUN SHIFT LOGIC
+    function loadShiftDrill() {
+      const item = shiftDrills[shiftIdx];
+      document.getElementById('shift-prompt').innerText = item.weak;
+      document.getElementById('shift-answer').innerText = item.dense;
+      document.getElementById('shift-answer-box').classList.add('hidden');
+    }
+
+    function toggleShiftAnswer() {
+      document.getElementById('shift-answer-box').classList.toggle('hidden');
+    }
+
+    function nextShiftPrompt() {
+      shiftIdx = (shiftIdx + 1) % shiftDrills.length;
+      loadShiftDrill();
+    }
+
+    // KERNEL LOGIC
+    function loadKernelDrill() {
+      const item = kernelSentences[kernelIdx];
+      document.getElementById('kernel-count').innerText = `${kernelIdx + 1}/${kernelSentences.length}`;
+      document.getElementById('kernel-full-sentence').innerText = `"${item.full}"`;
+
+      const box = document.getElementById('kernel-breakdown');
+      box.innerHTML = '';
+
+      item.parts.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'bg-slate-950 p-2 rounded-lg border border-slate-800 space-y-0.5';
+        div.innerHTML = `<span class="${p.color} font-bold text-[10px]">${p.label}:</span> <p class="text-slate-300 text-[11px]">${p.val}</p>`;
+        box.appendChild(div);
+      });
+    }
+
+    function nextKernelPrompt() {
+      kernelIdx = (kernelIdx + 1) % kernelSentences.length;
+      loadKernelDrill();
+    }
+
+    function resetFullDeck() {
+      deck = [...defaultDeck];
+      startMatchRound();
+    }
+
+    startMatchRound();
   </script>
 </body>
 </html>
